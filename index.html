@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Streak Tracker</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.14.0/dist/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --bg-secondary: #f7f6f3;
+      --bg-danger: #fff0f0;
+      --text-primary: #1a1a18;
+      --text-secondary: #6b6a65;
+      --text-tertiary: #9b9a95;
+      --text-danger: #a32d2d;
+      --border: rgba(0,0,0,0.12);
+      --border-secondary: rgba(0,0,0,0.22);
+      --border-danger: rgba(163,45,45,0.4);
+      --green: #639922;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1a;
+        --bg-secondary: #242422;
+        --bg-danger: #2a1a1a;
+        --text-primary: #f0efe9;
+        --text-secondary: #9b9a93;
+        --text-tertiary: #6b6a63;
+        --text-danger: #f09595;
+        --border: rgba(255,255,255,0.12);
+        --border-secondary: rgba(255,255,255,0.22);
+        --border-danger: rgba(240,149,149,0.4);
+        --green: #97c459;
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 0 0 4rem;
+    }
+
+    .page-header {
+      background: var(--bg);
+      border-bottom: 0.5px solid var(--border);
+      padding: 1.25rem 1.25rem 1rem;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .page-header h1 { font-size: 18px; font-weight: 600; color: var(--text-primary); margin-bottom: 2px; }
+    .page-header p { font-size: 13px; color: var(--text-secondary); }
+
+    .sync-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-tertiary);
+      margin-top: 6px;
+    }
+
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-tertiary);
+      flex-shrink: 0;
+    }
+
+    .sync-dot.synced { background: #639922; }
+    .sync-dot.syncing { background: #BA7517; animation: pulse 1s infinite; }
+    .sync-dot.error { background: #a32d2d; }
+
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
+
+    .container { max-width: 680px; margin: 0 auto; padding: 1rem 1rem 0; }
+
+    .loading-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--text-tertiary);
+      font-size: 14px;
+    }
+
+    .loading-state i { font-size: 28px; margin-bottom: 8px; display: block; animation: spin 1.2s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-banner {
+      background: var(--bg-danger);
+      border: 0.5px solid var(--border-danger);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      font-size: 13px;
+      color: var(--text-danger);
+      margin-bottom: 1rem;
+      display: none;
+    }
+
+    .habit-wrap { position: relative; margin-bottom: 10px; }
+
+    .habit-card {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .habit-main {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      align-items: center;
+      gap: 10px;
+      padding: 14px;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .habit-main:active { background: var(--bg-secondary); }
+
+    .habit-name {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .habit-name i.icon { font-size: 16px; color: var(--text-secondary); }
+    .expand-icon { font-size: 13px; color: var(--text-tertiary); transition: transform 0.2s ease; margin-left: 2px; }
+    .habit-card.expanded .expand-icon { transform: rotate(180deg); }
+
+    .streak-stats { display: flex; gap: 14px; align-items: center; }
+
+    .stat { text-align: center; min-width: 38px; }
+    .stat-label { font-size: 9px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 1px; }
+    .stat-value { font-size: 22px; font-weight: 600; color: var(--text-primary); line-height: 1; }
+    .stat-value.best { color: var(--green); }
+    .stat-unit { font-size: 10px; color: var(--text-tertiary); margin-top: 1px; }
+
+    .reset-btn {
+      background: transparent;
+      border: 0.5px solid var(--border-secondary);
+      border-radius: var(--radius-md);
+      padding: 7px 11px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .reset-btn:hover { background: var(--bg-danger); border-color: var(--border-danger); color: var(--text-danger); }
+    .reset-btn i { font-size: 14px; }
+
+    .habit-detail {
+      display: none;
+      border-top: 0.5px solid var(--border);
+      padding: 14px;
+      background: var(--bg-secondary);
+    }
+
+    .habit-detail.open { display: block; }
+
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .detail-item .dl { font-size: 11px; color: var(--text-tertiary); margin-bottom: 3px; }
+    .detail-item .dv { font-size: 13px; font-weight: 500; color: var(--text-primary); }
+
+    .resets-label { font-size: 11px; color: var(--text-tertiary); margin-bottom: 6px; }
+    .reset-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .reset-chip { font-size: 12px; color: var(--text-secondary); background: var(--bg); border: 0.5px solid var(--border); border-radius: 6px; padding: 3px 9px; }
+    .no-resets { font-size: 12px; color: var(--text-tertiary); }
+
+    .confirm-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.35);
+      border-radius: var(--radius-lg);
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+    }
+
+    .confirm-overlay.show { display: flex; }
+
+    .confirm-box {
+      background: var(--bg);
+      border-radius: var(--radius-lg);
+      border: 0.5px solid var(--border);
+      padding: 18px 20px;
+      text-align: center;
+      width: 240px;
+      max-width: 90%;
+    }
+
+    .confirm-title { font-size: 14px; font-weight: 500; color: var(--text-primary); margin-bottom: 4px; }
+    .confirm-sub { font-size: 12px; color: var(--text-secondary); margin-bottom: 14px; line-height: 1.4; }
+    .confirm-btns { display: flex; gap: 8px; justify-content: center; }
+
+    .confirm-yes {
+      background: var(--bg-danger);
+      border: 0.5px solid var(--border-danger);
+      color: var(--text-danger);
+      border-radius: var(--radius-md);
+      padding: 7px 18px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .confirm-no {
+      background: transparent;
+      border: 0.5px solid var(--border-secondary);
+      color: var(--text-secondary);
+      border-radius: var(--radius-md);
+      padding: 7px 18px;
+      font-size: 13px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    @media (max-width: 400px) {
+      .habit-main { padding: 12px; gap: 8px; }
+      .habit-name { font-size: 13px; }
+      .stat-value { font-size: 20px; }
+      .streak-stats { gap: 10px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>Streak tracker</h1>
+  <p id="today-date"></p>
+  <div class="sync-bar">
+    <div class="sync-dot" id="sync-dot"></div>
+    <span id="sync-label">Connecting...</span>
+  </div>
+</div>
+
+<div class="container">
+  <div class="error-banner" id="error-banner"></div>
+  <div class="loading-state" id="loading-state">
+    <i class="ti ti-loader-2"></i>
+    Loading your streaks...
+  </div>
+  <div id="habits-container"></div>
+</div>
+
+<script>
+  // PASTE YOUR APPS SCRIPT URL HERE after deploying (step 4 in the instructions)
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzybHNxmAAFeEpkz2uwzl39UGsXzbkv4ngKWcq1O_1YIvHbsW6pjwKHBkxYolPDmXu3/exec';
+
+  const HABITS = [
+    { id: 'parenting', name: 'No bad parenting', icon: 'ti-heart' },
+    { id: 'booze',     name: 'No booze',          icon: 'ti-bottle' },
+    { id: 'swearing',  name: 'No swearing',        icon: 'ti-mood-smile' },
+    { id: 'scrolling', name: 'Limit scrolling',    icon: 'ti-device-mobile' },
+    { id: 'bed',       name: 'Bed by 10:30',       icon: 'ti-moon' },
+    { id: 'sugar',     name: 'No sugar',           icon: 'ti-candy' },
+    { id: 'pressups',  name: 'Press ups',          icon: 'ti-run' },
+    { id: 'nop',       name: 'No P',               icon: 'ti-lock' },
+  ];
+
+  const START_DATE = '2026-05-26';
+  const TODAY = new Date().toISOString().split('T')[0];
+
+  let appData = {};
+  let saving = false;
+
+  function setSyncState(state, msg) {
+    document.getElementById('sync-dot').className = 'sync-dot ' + state;
+    document.getElementById('sync-label').textContent = msg;
+  }
+
+  function showError(msg) {
+    const b = document.getElementById('error-banner');
+    b.textContent = msg;
+    b.style.display = 'block';
+  }
+
+  function hideError() {
+    document.getElementById('error-banner').style.display = 'none';
+  }
+
+  function initHabit(data, id) {
+    if (!data[id]) {
+      data[id] = { startDate: START_DATE, bestStreak: 0, bestStart: START_DATE, bestEnd: null, resets: [] };
+    }
+    if (!Array.isArray(data[id].resets)) {
+      data[id].resets = data[id].resets ? String(data[id].resets).split(',').filter(Boolean) : [];
+    }
+    return data[id];
+  }
+
+  function daysBetween(a, b) {
+    return Math.max(0, Math.floor((new Date(b) - new Date(a)) / 86400000));
+  }
+
+  function formatDate(d) {
+    if (!d) return '—';
+    return new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  async function loadFromSheet() {
+    setSyncState('syncing', 'Loading...');
+    try {
+      const res = await fetch(SCRIPT_URL + '?action=read');
+      const json = await res.json();
+      if (json.error) throw new Error(json.error);
+      appData = json;
+      HABITS.forEach(h => initHabit(appData, h.id));
+      setSyncState('synced', 'Synced');
+      hideError();
+    } catch(e) {
+      setSyncState('error', 'Could not connect — check script URL');
+      showError('Could not connect to Google Sheets. Make sure SCRIPT_URL is set correctly in the HTML file.');
+      HABITS.forEach(h => initHabit(appData, h.id));
+    }
+    document.getElementById('loading-state').style.display = 'none';
+    render();
+  }
+
+  async function saveToSheet() {
+    if (saving) return;
+    saving = true;
+    setSyncState('syncing', 'Saving...');
+    try {
+      const url = SCRIPT_URL + '?action=write&data=' + encodeURIComponent(JSON.stringify(appData));
+      const res = await fetch(url);
+      const json = await res.json();
+      if (json.error) throw new Error(json.error);
+      setSyncState('synced', 'Saved');
+      hideError();
+    } catch(e) {
+      setSyncState('error', 'Save failed');
+      showError('Could not save to Google Sheets. Your changes are shown but may not persist across devices.');
+    }
+    saving = false;
+  }
+
+  function render() {
+    const container = document.getElementById('habits-container');
+    document.getElementById('today-date').textContent = new Date().toLocaleDateString('en-GB', {
+      weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+    });
+
+    container.innerHTML = '';
+
+    HABITS.forEach(h => {
+      const habit = initHabit(appData, h.id);
+      const curr = daysBetween(habit.startDate, TODAY);
+      const best = Math.max(Number(habit.bestStreak) || 0, curr);
+      const isNewBest = curr > 0 && curr >= best;
+
+      const wrap = document.createElement('div');
+      wrap.className = 'habit-wrap';
+
+      const recentResets = [...(habit.resets || [])].slice(-5).reverse();
+      const resetChipsHtml = recentResets.length
+        ? recentResets.map(r => `<span class="reset-chip">${formatDate(r)}</span>`).join('')
+        : '<span class="no-resets">No resets yet — keep going</span>';
+
+      const daysToNext = isNewBest ? 0 : best - curr;
+      const daysToNextDisplay = isNewBest
+        ? '🏆 Current best!'
+        : daysToNext + ' day' + (daysToNext !== 1 ? 's' : '');
+
+      const bestPeriod = habit.bestEnd
+        ? formatDate(habit.bestStart) + ' → ' + formatDate(habit.bestEnd)
+        : formatDate(habit.bestStart) + ' → ongoing';
+
+      wrap.innerHTML = `
+        <div class="habit-card" id="card-${h.id}">
+          <div class="habit-main" id="main-${h.id}">
+            <div class="habit-name">
+              <i class="ti ${h.icon} icon" aria-hidden="true"></i>
+              ${h.name}
+              <i class="ti ti-chevron-down expand-icon" aria-hidden="true"></i>
+            </div>
+            <div class="streak-stats">
+              <div class="stat">
+                <div class="stat-label">Current</div>
+                <div class="stat-value">${curr}</div>
+                <div class="stat-unit">day${curr !== 1 ? 's' : ''}</div>
+              </div>
+              <div class="stat">
+                <div class="stat-label">Best</div>
+                <div class="stat-value best">${best}</div>
+                <div class="stat-unit">day${best !== 1 ? 's' : ''}</div>
+              </div>
+            </div>
+            <button class="reset-btn" id="resetbtn-${h.id}" aria-label="Reset ${h.name}">
+              <i class="ti ti-refresh" aria-hidden="true"></i> Reset
+            </button>
+          </div>
+          <div class="habit-detail" id="detail-${h.id}">
+            <div class="detail-grid">
+              <div class="detail-item">
+                <div class="dl">Streak started</div>
+                <div class="dv">${formatDate(habit.startDate)}</div>
+              </div>
+              <div class="detail-item">
+                <div class="dl">Days to beat best</div>
+                <div class="dv">${daysToNextDisplay}</div>
+              </div>
+              <div class="detail-item">
+                <div class="dl">Best streak</div>
+                <div class="dv">${best} day${best !== 1 ? 's' : ''}</div>
+              </div>
+              <div class="detail-item">
+                <div class="dl">Best period</div>
+                <div class="dv">${bestPeriod}</div>
+              </div>
+            </div>
+            <div class="resets-label">Reset history (most recent first)</div>
+            <div class="reset-chips">${resetChipsHtml}</div>
+          </div>
+        </div>
+        <div class="confirm-overlay" id="overlay-${h.id}">
+          <div class="confirm-box">
+            <div class="confirm-title">Reset "${h.name}"?</div>
+            <div class="confirm-sub">This will log today as a reset and restart your streak from zero.</div>
+            <div class="confirm-btns">
+              <button class="confirm-yes" id="yes-${h.id}">Reset</button>
+              <button class="confirm-no" id="no-${h.id}">Cancel</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      container.appendChild(wrap);
+
+      document.getElementById('main-' + h.id).addEventListener('click', e => {
+        if (e.target.closest('.reset-btn')) return;
+        const detail = document.getElementById('detail-' + h.id);
+        const card = document.getElementById('card-' + h.id);
+        const open = detail.classList.contains('open');
+        detail.classList.toggle('open', !open);
+        card.classList.toggle('expanded', !open);
+      });
+
+      document.getElementById('resetbtn-' + h.id).addEventListener('click', e => {
+        e.stopPropagation();
+        document.getElementById('overlay-' + h.id).classList.add('show');
+      });
+
+      document.getElementById('yes-' + h.id).addEventListener('click', async () => {
+        const hd = initHabit(appData, h.id);
+        const streakNow = daysBetween(hd.startDate, TODAY);
+        if (streakNow > (Number(hd.bestStreak) || 0)) {
+          hd.bestStreak = streakNow;
+          hd.bestStart = hd.startDate;
+          hd.bestEnd = TODAY;
+        }
+        hd.resets = [...(hd.resets || []), TODAY];
+        hd.startDate = TODAY;
+        document.getElementById('overlay-' + h.id).classList.remove('show');
+        render();
+        await saveToSheet();
+      });
+
+      document.getElementById('no-' + h.id).addEventListener('click', () => {
+        document.getElementById('overlay-' + h.id).classList.remove('show');
+      });
+    });
+  }
+
+  loadFromSheet();
+</script>
+
+</body>
+</html>
