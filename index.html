@@ -270,17 +270,15 @@
   const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzybHNxmAAFeEpkz2uwzl39UGsXzbkv4ngKWcq1O_1YIvHbsW6pjwKHBkxYolPDmXu3/exec';
 
   const HABITS = [
-    { id: 'parenting', name: 'No bad parenting', icon: 'ti-heart' },
-    { id: 'booze',     name: 'No booze',          icon: 'ti-bottle' },
-    { id: 'swearing',  name: 'No swearing',        icon: 'ti-mood-smile' },
-    { id: 'scrolling', name: 'Limit scrolling',    icon: 'ti-device-mobile' },
-    { id: 'bed',       name: 'Bed by 10:30',       icon: 'ti-moon' },
-    { id: 'sugar',     name: 'No sugar',           icon: 'ti-candy' },
-    { id: 'pressups',  name: 'Press ups',          icon: 'ti-run' },
-    { id: 'nop',       name: 'No P',               icon: 'ti-lock' },
+    { id: 'parenting', name: 'No bad parenting', icon: 'ti-heart',        start: '2026-05-26' },
+    { id: 'booze',     name: 'No booze',          icon: 'ti-bottle',       start: '2026-05-24' },
+    { id: 'swearing',  name: 'No swearing',        icon: 'ti-mood-smile',   start: '2026-05-26' },
+    { id: 'scrolling', name: 'Limit scrolling',    icon: 'ti-device-mobile',start: '2026-05-26' },
+    { id: 'bed',       name: 'Bed by 10:30',       icon: 'ti-moon',         start: '2026-05-25' },
+    { id: 'sugar',     name: 'No sugar',           icon: 'ti-candy',        start: '2026-05-26' },
+    { id: 'pressups',  name: 'Press ups',          icon: 'ti-run',          start: '2026-05-24' },
+    { id: 'nop',       name: 'No P',               icon: 'ti-lock',         start: '2026-05-23' },
   ];
-
-  const START_DATE = '2026-05-26';
   const TODAY = new Date().toISOString().split('T')[0];
 
   let appData = {};
@@ -302,8 +300,10 @@
   }
 
   function initHabit(data, id) {
+    const habitDef = HABITS.find(h => h.id === id);
+    const defaultStart = habitDef ? habitDef.start : '2026-05-26';
     if (!data[id]) {
-      data[id] = { startDate: START_DATE, bestStreak: 0, bestStart: START_DATE, bestEnd: null, resets: [] };
+      data[id] = { startDate: defaultStart, bestStreak: 0, bestStart: defaultStart, bestEnd: null, resets: [] };
     }
     if (!Array.isArray(data[id].resets)) {
       data[id].resets = data[id].resets ? String(data[id].resets).split(',').filter(Boolean) : [];
